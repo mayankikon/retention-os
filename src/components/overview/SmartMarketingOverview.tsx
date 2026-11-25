@@ -19,6 +19,14 @@ import {
 import { AccountEmptyState } from "@/components/accounts/AccountEmptyState";
 import { TitleBar } from "@/components/layout/TitleBar";
 import { OverviewAccountTable } from "@/components/overview/OverviewAccountTable";
+import { PageErrorState } from "@/components/states/PageState";
+import { OverviewBodySkeleton } from "@/components/states/Skeletons";
+import {
+  StateNotice,
+  tryAgainAction,
+} from "@/components/states/StateNotice";
+import { usePermission } from "@/contexts/session-context";
+import { useScreenState } from "@/contexts/screen-state-context";
 import { FILTER_ALL } from "@/data/lookups";
 import { useAccounts, useUpdateSmartMarketing } from "@/hooks/use-accounts";
 import { useCampaigns } from "@/hooks/use-campaigns";
@@ -152,7 +160,13 @@ function OverviewPagination({
 /** Smart Marketing overview (Figma: Campaign Builder MVP › 2475:2974). */
 export function SmartMarketingOverview() {
   const router = useRouter();
-  const accounts = useAccounts();
+  const { screenState, retry } = useScreenState();
+  const canEnableRooftops = usePermission("rooftop:enable");
+  const loadedAccounts = useAccounts();
+  const accounts = useMemo(
+    () => (screenState === "empty" ? [] : loadedAccounts),
+    [screenState, loadedAccounts],
+  );
   const campaigns = useCampaigns();
   const updateSmartMarketing = useUpdateSmartMarketing();
   const [filters, setFilters] = useQueryStates(overviewParsers);
@@ -175,27 +189,55 @@ export function SmartMarketingOverview() {
     filters,
   );
 
+  if (screenState === "pageError") {
+    return <PageErrorState onRetry={retry} />;
+  }
+
+  const titleBar = (
+    <TitleBar
+      className="mt-0 min-h-0 gap-0 pt-4 pb-0"
+      top={
+        <span className="text-[12px] leading-4 text-[color:var(--theme-text-secondary)]">
+          Smart Marketing
+        </span>
+      }
+      title="Smart Marketing"
+      right={
+        <Button
+          size="header"
+          className="gap-2.5 px-4"
+          leadingIcon={<SquareArrowOutUpRight className="size-6" aria-hidden />}
+          onClick={() => router.push("/campaigns")}
+        >
+          Go to Campaign Builder
+        </Button>
+      }
+    />
+  );
+
+  if (screenState === "loading" || screenState === "error") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-16">
+        {titleBar}
+        {screenState === "loading" ? (
+          <OverviewBodySkeleton />
+        ) : (
+          <div className="app-shell-content-px mt-6">
+            <StateNotice
+              tone="error"
+              title="Rooftops didn't load"
+              description="We couldn't get your dealership rooftops or their Smart Marketing status. Check your connection and try again."
+              action={tryAgainAction(retry)}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-16">
-      <TitleBar
-        className="mt-0 min-h-0 gap-0 pt-4 pb-0"
-        top={
-          <span className="text-[12px] leading-4 text-[color:var(--theme-text-secondary)]">
-            Smart Marketing
-          </span>
-        }
-        title="Smart Marketing"
-        right={
-          <Button
-            size="header"
-            className="gap-2.5 px-4"
-            leadingIcon={<SquareArrowOutUpRight className="size-6" aria-hidden />}
-            onClick={() => router.push("/campaigns")}
-          >
-            Go to Campaign Builder
-          </Button>
-        }
-      />
+      {titleBar}
 
       <section
         aria-label="Smart Marketing summary"
@@ -266,6 +308,7 @@ export function SmartMarketingOverview() {
             sort={sort}
             onSortChange={(key) => setSort((current) => getNextOverviewSort(current, key))}
             onSmartMarketingChange={updateSmartMarketing}
+            canToggle={canEnableRooftops}
           />
         )}
       </div>

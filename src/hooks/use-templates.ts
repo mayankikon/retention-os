@@ -7,11 +7,20 @@ import {
 } from "@/lib/template-store";
 import type { MessageTemplate } from "@/types/template";
 
-export function useTemplates(): MessageTemplate[] {
+/**
+ * Templates live in localStorage, so the first render has none. `isLoaded`
+ * lets screens show their loading state instead of a false empty / not found.
+ */
+export function useTemplatesState(): {
+  templates: MessageTemplate[];
+  isLoaded: boolean;
+} {
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const refresh = useCallback(() => {
     setTemplates(getTemplates());
+    setIsLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -20,7 +29,11 @@ export function useTemplates(): MessageTemplate[] {
     return () => window.removeEventListener(TEMPLATES_UPDATED_EVENT, refresh);
   }, [refresh]);
 
-  return templates;
+  return { templates, isLoaded };
+}
+
+export function useTemplates(): MessageTemplate[] {
+  return useTemplatesState().templates;
 }
 
 export function useTemplate(templateId: string): MessageTemplate | null {

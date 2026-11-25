@@ -4,6 +4,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { DesignSystemProviders } from "@/components/providers/design-system-providers";
 import { CampaignSetupLeaveGuardProvider } from "@/contexts/campaign-setup-leave-guard";
 import { ProductVersionProvider } from "@/contexts/product-version-context";
+import { ScreenStateProvider } from "@/contexts/screen-state-context";
 import { SessionProvider } from "@/contexts/session-context";
 import { UiStyleProvider } from "@/contexts/ui-style-context";
 import { UI_STYLE_BOOTSTRAP_SCRIPT } from "@/lib/ui-style";
@@ -49,9 +50,11 @@ export default function RootLayout({
             <NuqsAdapter>
               <SessionProvider>
                 <ProductVersionProvider>
-                  <CampaignSetupLeaveGuardProvider>
-                    {children}
-                  </CampaignSetupLeaveGuardProvider>
+                  <ScreenStateProvider>
+                    <CampaignSetupLeaveGuardProvider>
+                      {children}
+                    </CampaignSetupLeaveGuardProvider>
+                  </ScreenStateProvider>
                 </ProductVersionProvider>
               </SessionProvider>
             </NuqsAdapter>

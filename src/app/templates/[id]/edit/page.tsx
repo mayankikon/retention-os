@@ -1,35 +1,45 @@
 "use client";
 
-import {
-  buttonVariants,
-} from "@ikontechnologies-arlington/nxtg-design-shiftpackage/primitives";
-
 import { use } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { BuilderGate } from "@/components/states/BuilderGate";
+import { PageState } from "@/components/states/PageState";
+import { BuilderPageSkeleton } from "@/components/states/Skeletons";
 import { TemplateWizard } from "@/components/templates/TemplateWizard";
-import { useTemplate } from "@/hooks/use-templates";
-import Link from "next/link";
+import { useTemplatesState } from "@/hooks/use-templates";
 
 interface EditTemplatePageProps {
   params: Promise<{ id: string }>;
 }
 
+function EditTemplate({ templateId }: { templateId: string }) {
+  const { templates, isLoaded } = useTemplatesState();
+  const template = templates.find((item) => item.id === templateId);
+
+  if (!isLoaded) return <BuilderPageSkeleton steps={4} />;
+
+  if (!template) {
+    return (
+      <PageState
+        kind="notFound"
+        title="Template not found"
+        description="This template may have been deleted, or the link is wrong."
+        primaryAction={{ label: "Back to Templates", href: "/templates" }}
+      />
+    );
+  }
+
+  return <TemplateWizard mode="edit" initialTemplate={template} />;
+}
+
 export default function EditTemplatePage({ params }: EditTemplatePageProps) {
   const { id } = use(params);
-  const template = useTemplate(id);
 
   return (
     <AppShell>
-      {template ? (
-        <TemplateWizard mode="edit" initialTemplate={template} />
-      ) : (
-        <div className="space-y-4">
-          <h1 className="text-2xl font-semibold">Template Not Found</h1>
-          <Link href="/templates" className={buttonVariants({ variant: "outline" })}>
-          Back to Templates
-        </Link>
-        </div>
-      )}
+      <BuilderGate kind="template">
+        <EditTemplate templateId={id} />
+      </BuilderGate>
     </AppShell>
   );
 }

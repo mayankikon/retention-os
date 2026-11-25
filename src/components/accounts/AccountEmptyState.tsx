@@ -1,26 +1,25 @@
 "use client";
 
-import {
-  Button,
-} from "@ikontechnologies-arlington/nxtg-design-shiftpackage/primitives";
-import { FileSearch, FilterX, Inbox } from "lucide-react";
+import { FileSearch, FilterX, Store } from "lucide-react";
+import { StateNotice } from "@/components/states/StateNotice";
 import type { AccountEmptyStateVariant } from "@/lib/account-filters";
 
 const EMPTY_STATE_CONFIG: Record<
   AccountEmptyStateVariant,
   {
-    icon: typeof Inbox;
+    icon: typeof Store;
     title: string;
     description: string;
-    actionLabel: string;
+    /** No-data has nothing to reset; rooftops are onboarded in Toolbox. */
+    actionLabel: string | null;
   }
 > = {
   noData: {
-    icon: Inbox,
-    title: "No Accounts Yet",
+    icon: Store,
+    title: "No Rooftops Yet",
     description:
-      "Dealership accounts will appear here once they are onboarded.",
-    actionLabel: "Clear Filters",
+      "Dealership rooftops appear here once they're onboarded in Toolbox.",
+    actionLabel: null,
   },
   noSearchResults: {
     icon: FileSearch,
@@ -45,23 +44,18 @@ interface AccountEmptyStateProps {
 
 export function AccountEmptyState({ variant, onReset }: AccountEmptyStateProps) {
   const config = EMPTY_STATE_CONFIG[variant];
-  const Icon = config.icon;
 
   return (
-    <div
-      className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center"
-      role="status"
-    >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-        <Icon className="h-6 w-6 text-muted-foreground" aria-hidden />
-      </div>
-      <h3 className="text-lg font-semibold text-foreground">{config.title}</h3>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        {config.description}
-      </p>
-      <Button variant="outline" className="mt-6" onClick={onReset}>
-        {config.actionLabel}
-      </Button>
-    </div>
+    <StateNotice
+      tone="empty"
+      icon={config.icon}
+      title={config.title}
+      description={config.description}
+      action={
+        config.actionLabel
+          ? { label: config.actionLabel, onClick: onReset }
+          : null
+      }
+    />
   );
 }

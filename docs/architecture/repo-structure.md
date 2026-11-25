@@ -33,6 +33,7 @@ src/
 │   │   ├── detail/             # Detail tabs + live copy-only editor
 │   │   └── setup/              # Wizard steps, shell, confirmation
 │   ├── reporting/              # Shared reporting UI kit (cards, selects, empty states)
+│   ├── states/                 # UX-70 skeletons, inline empty/error, full-page error/denied/not found, BuilderGate
 │   ├── reports/                # Reports + activity drill-down
 │   ├── story-map/              # Roadmap sidebar, timeline, bars
 │   ├── layout/AppShell.tsx       # Shift Sidebar (Toolbox / Retention OS lockup when expanded, condensed mark when collapsed) + AppGroovedMainColumn
@@ -42,6 +43,7 @@ src/
 │   ├── layout/ToolboxRetentionOsLogo.tsx  # Toolbox + Retention OS sidebar lockup
 │   ├── layout/VersionSwitcher.tsx  # Sidebar footer product version switcher
 │   ├── layout/LoadingSkeleton.tsx  # Server-safe loading placeholder
+│   ├── layout/PrototypeStateControls.tsx  # Prototype Role + Screen state pickers (UX-70)
 │   ├── providers/design-system-providers.tsx  # Shift AppTheme + chrome providers
 │   └── (feature components — UI primitives from Shift package)
 ├── contexts/

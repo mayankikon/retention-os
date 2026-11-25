@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ikontechnologies-arlington/nxtg-design-shiftpackage/primitives";
+import { PrototypeStateControls } from "@/components/layout/PrototypeStateControls";
 import { UiStyleToggle } from "@/components/layout/UiStyleToggle";
 import { VersionSwitcher } from "@/components/layout/VersionSwitcher";
 import { useCurrentUser } from "@/contexts/session-context";
@@ -49,6 +50,7 @@ export function ToolboxTopBar() {
             <p className="text-xs text-muted-foreground">{user.role}</p>
           </div>
           <VersionSwitcher />
+          <PrototypeStateControls />
           {/* Switching back to Shift hides this bar, so close its menu too. */}
           <UiStyleToggle onUiStyleChange={() => setIsMenuOpen(false)} />
         </PopoverContent>

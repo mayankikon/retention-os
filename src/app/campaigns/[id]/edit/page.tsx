@@ -8,7 +8,8 @@ import { Suspense, use, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { AppShell } from "@/components/layout/AppShell";
-import { LoadingSkeleton } from "@/components/layout/LoadingSkeleton";
+import { BuilderGate } from "@/components/states/BuilderGate";
+import { BuilderPageSkeleton } from "@/components/states/Skeletons";
 import { CampaignSetupWizard } from "@/components/campaigns/setup/CampaignSetupWizard";
 import { useCampaigns } from "@/hooks/use-campaigns";
 import {
@@ -122,17 +123,11 @@ export default function EditCampaignPage({ params }: EditCampaignPageProps) {
 
   return (
     <AppShell>
-      <Suspense
-        fallback={
-          <div className="space-y-4" aria-busy="true">
-            <LoadingSkeleton className="h-8 w-64" />
-            <LoadingSkeleton className="h-4 w-96" />
-            <LoadingSkeleton className="h-96 w-full" />
-          </div>
-        }
-      >
-        <EditCampaignSetup campaignId={id} />
-      </Suspense>
+      <BuilderGate kind="campaign">
+        <Suspense fallback={<BuilderPageSkeleton steps={5} />}>
+          <EditCampaignSetup campaignId={id} />
+        </Suspense>
+      </BuilderGate>
     </AppShell>
   );
 }

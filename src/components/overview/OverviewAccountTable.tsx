@@ -114,11 +114,37 @@ function ActiveStatusToggle({
   );
 }
 
+/**
+ * Read-only Active Status for roles that can't enable rooftops (SM2-190).
+ * Hiding the toggle would leave the column blank, so the state stays visible
+ * as text in the same column.
+ */
+function ActiveStatusLabel({ account }: { account: Account }) {
+  const isOn = account.isSmartMarketingEnabled;
+  return (
+    <span
+      className="flex items-center gap-2 text-[14px] leading-[19px] text-[#111]"
+      data-testid="active-status-label"
+    >
+      <span
+        className={cn(
+          "size-2 shrink-0 rounded-full",
+          isOn ? "bg-[#126550]" : "bg-[#b4b4b4]",
+        )}
+        aria-hidden
+      />
+      {isOn ? "Enabled" : "Disabled"}
+    </span>
+  );
+}
+
 interface OverviewAccountTableProps {
   accounts: Account[];
   sort: OverviewSort | null;
   onSortChange: (key: OverviewSortKey) => void;
   onSmartMarketingChange: (accountId: string, isEnabled: boolean) => void;
+  /** False for roles without the enable-rooftop permission. */
+  canToggle?: boolean;
 }
 
 /** Smart Marketing overview table (Figma: Campaign Builder MVP › 2475:2983). */
@@ -127,6 +153,7 @@ export function OverviewAccountTable({
   sort,
   onSortChange,
   onSmartMarketingChange,
+  canToggle = true,
 }: OverviewAccountTableProps) {
   return (
     <table className="w-full table-fixed border-collapse bg-white text-left">
@@ -200,12 +227,16 @@ export function OverviewAccountTable({
               <EligibilityTag eligibility={account.eligibility} />
             </td>
             <td className="px-4">
-              <ActiveStatusToggle
-                account={account}
-                onChange={(isEnabled) =>
-                  onSmartMarketingChange(account.id, isEnabled)
-                }
-              />
+              {canToggle ? (
+                <ActiveStatusToggle
+                  account={account}
+                  onChange={(isEnabled) =>
+                    onSmartMarketingChange(account.id, isEnabled)
+                  }
+                />
+              ) : (
+                <ActiveStatusLabel account={account} />
+              )}
             </td>
           </tr>
         ))}

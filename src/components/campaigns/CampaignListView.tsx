@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { DesignSystemTableShellNoTabs } from "@ikontechnologies-arlington/nxtg-design-shiftpackage";
 import { CampaignFilters } from "@/components/campaigns/CampaignFilters";
@@ -10,6 +11,14 @@ import { DealershipScopeBar } from "@/components/campaigns/DealershipScopeBar";
 import { EmptyState } from "@/components/campaigns/EmptyState";
 import { PaginationBar } from "@/components/campaigns/PaginationBar";
 import { AppToast } from "@/components/layout/AppToast";
+import { PageErrorState } from "@/components/states/PageState";
+import { ListBodySkeleton } from "@/components/states/Skeletons";
+import {
+  StateNotice,
+  tryAgainAction,
+} from "@/components/states/StateNotice";
+import { usePermission } from "@/contexts/session-context";
+import { useScreenState } from "@/contexts/screen-state-context";
 import { FILTER_ALL } from "@/data/lookups";
 import { DATA_TABLE_SHELL_BORDER_CLASS } from "@/lib/data-table-chrome";
 import {
@@ -47,7 +56,11 @@ function flashCopy(message: CampaignFlashMessage): string {
 }
 
 export function CampaignListView() {
-  const campaigns = useCampaigns();
+  const router = useRouter();
+  const { screenState, retry } = useScreenState();
+  const canCreate = usePermission("campaign:create");
+  const loadedCampaigns = useCampaigns();
+  const campaigns = screenState === "empty" ? [] : loadedCampaigns;
   const [filters, setFilters] = useQueryStates(listParsers);
   const [flash, setFlash] = useState<CampaignFlashMessage | null>(null);
   const dismissFlash = useCallback(() => setFlash(null), []);
@@ -96,6 +109,19 @@ export function CampaignListView() {
     void setFilters({ page });
   };
 
+  if (screenState === "pageError") {
+    return <PageErrorState onRetry={retry} />;
+  }
+
+  if (screenState === "loading") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <CampaignListHeader />
+        <ListBodySkeleton scopeBar columns={6} rows={9} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {flash ? (
@@ -113,8 +139,21 @@ export function CampaignListView() {
           <CampaignFilters />
         </div>
 
-        {emptyVariant ? (
-          <EmptyState variant={emptyVariant} onReset={handleResetFilters} />
+        {screenState === "error" ? (
+          <StateNotice
+            tone="error"
+            title="Campaigns didn't load"
+            description="We couldn't get the campaign list. Check your connection and try again."
+            action={tryAgainAction(retry)}
+          />
+        ) : emptyVariant ? (
+          <EmptyState
+            variant={emptyVariant}
+            onReset={handleResetFilters}
+            onCreate={
+              canCreate ? () => router.push("/campaigns/new") : undefined
+            }
+          />
         ) : (
           <DesignSystemTableShellNoTabs
             className="flex min-h-0 min-w-0 flex-1 flex-col"

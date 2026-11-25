@@ -6,6 +6,8 @@ export const MOCK_CURRENT_USER: AppUser = {
   name: "Sarah Chen",
   email: "sarah.chen@ikongps.com",
   initials: "SC",
-  role: "Campaign w/ reports",
+  // Was "Campaign w/ reports" (SM2-109); SM2-190 maps it to Marketing.
+  roleId: "marketing",
+  role: "Marketing",
   dealership: "Ikon Motors North",
 };

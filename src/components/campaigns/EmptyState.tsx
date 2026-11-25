@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  Button,
-} from "@ikontechnologies-arlington/nxtg-design-shiftpackage/primitives";
-import { FileSearch, FilterX, Inbox } from "lucide-react";
+import { FileSearch, FilterX, Inbox, Plus } from "lucide-react";
+import { StateNotice } from "@/components/states/StateNotice";
 import type { EmptyStateVariant } from "@/lib/filters";
 
 const EMPTY_STATE_CONFIG: Record<
@@ -38,30 +36,40 @@ const EMPTY_STATE_CONFIG: Record<
   },
 };
 
+/** Account Managers can't create, so the no-data copy points to Marketing. */
+const VIEW_ONLY_NO_DATA_DESCRIPTION =
+  "Campaigns will appear here once Marketing sets them up.";
+
 interface EmptyStateProps {
   variant: EmptyStateVariant;
   onReset: () => void;
+  /** Omit when the role can't create campaigns (SM2-190). */
+  onCreate?: () => void;
 }
 
-export function EmptyState({ variant, onReset }: EmptyStateProps) {
+export function EmptyState({ variant, onReset, onCreate }: EmptyStateProps) {
   const config = EMPTY_STATE_CONFIG[variant];
-  const Icon = config.icon;
+  const isNoData = variant === "noData";
+  const isViewOnlyNoData = isNoData && !onCreate;
 
   return (
-    <div
-      className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center"
-      role="status"
-    >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-        <Icon className="h-6 w-6 text-muted-foreground" aria-hidden />
-      </div>
-      <h3 className="text-lg font-semibold text-foreground">{config.title}</h3>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        {config.description}
-      </p>
-      <Button variant="outline" className="mt-6" onClick={onReset}>
-        {config.actionLabel}
-      </Button>
-    </div>
+    <StateNotice
+      tone="empty"
+      icon={config.icon}
+      title={config.title}
+      description={
+        isViewOnlyNoData ? VIEW_ONLY_NO_DATA_DESCRIPTION : config.description
+      }
+      action={
+        isViewOnlyNoData
+          ? null
+          : {
+              label: config.actionLabel,
+              onClick: isNoData ? onCreate : onReset,
+              icon: isNoData ? <Plus aria-hidden /> : undefined,
+              variant: isNoData ? "default" : "outline",
+            }
+      }
+    />
   );
 }

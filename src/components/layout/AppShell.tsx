@@ -9,6 +9,7 @@ import {
   type SidebarNavSectionConfig,
   type SidebarProductConfig,
 } from "@ikontechnologies-arlington/nxtg-design-shiftpackage";
+import { PrototypeStateControls } from "@/components/layout/PrototypeStateControls";
 import { ToolboxRetentionOsLogo } from "@/components/layout/ToolboxRetentionOsLogo";
 import { ToolboxSidebar } from "@/components/layout/ToolboxSidebar";
 import { ToolboxTopBar } from "@/components/layout/ToolboxTopBar";
@@ -104,6 +105,7 @@ export function AppShell({
         userFooterPanel={
           <>
             <VersionSwitcher />
+            <PrototypeStateControls />
             <UiStyleToggle />
           </>
         }

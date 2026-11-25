@@ -1,16 +1,18 @@
 "use client";
 
-import {
-  buttonVariants,
-} from "@ikontechnologies-arlington/nxtg-design-shiftpackage/primitives";
-
 import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { CampaignChangelogTab } from "@/components/campaigns/detail/CampaignChangelogTab";
 import { CampaignDetailHeader } from "@/components/campaigns/detail/CampaignDetailHeader";
 import { CampaignDetailsTab } from "@/components/campaigns/detail/CampaignDetailsTab";
 import { AppToast } from "@/components/layout/AppToast";
+import { PageErrorState, PageState } from "@/components/states/PageState";
+import { DetailPageSkeleton } from "@/components/states/Skeletons";
+import {
+  StateNotice,
+  tryAgainAction,
+} from "@/components/states/StateNotice";
+import { useScreenState } from "@/contexts/screen-state-context";
 import { getCampaignAnalytics } from "@/lib/campaign-analytics";
 import { buildCampaignChangelog } from "@/lib/campaign-changelog";
 import {
@@ -49,6 +51,7 @@ function flashCopy(message: CampaignFlashMessage): string {
 
 export function CampaignDetailView({ campaignId }: CampaignDetailViewProps) {
   const campaigns = useCampaigns();
+  const { screenState, retry } = useScreenState();
   const [activeTab, setActiveTab] = useState<CampaignDetailTab>("details");
   const [flash, setFlash] = useState<CampaignFlashMessage | null>(null);
   const dismissFlash = useCallback(() => setFlash(null), []);
@@ -78,18 +81,34 @@ export function CampaignDetailView({ campaignId }: CampaignDetailViewProps) {
     [campaign],
   );
 
+  if (screenState === "loading") {
+    return <DetailPageSkeleton label="Loading campaign" />;
+  }
+
+  if (screenState === "pageError") {
+    return (
+      <PageErrorState
+        title="This campaign couldn't open"
+        onRetry={retry}
+        back={{ label: "Back to Campaigns", href: "/campaigns" }}
+      />
+    );
+  }
+
   if (!campaign) {
     return (
-      <div className="surface-stroke-sharp rounded-[var(--radius-sm)] bg-card p-6">
-        <h1 className="text-xl font-semibold">Campaign Not Found</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          We could not find a campaign with ID{" "}
-          <span className="font-medium text-foreground">{campaignId}</span>.
-        </p>
-        <Link href="/campaigns" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>
-          Back to Campaigns
-        </Link>
-      </div>
+      <PageState
+        kind="notFound"
+        title="Campaign not found"
+        description={
+          <>
+            We couldn&apos;t find a campaign with ID{" "}
+            <span className="font-medium text-foreground">{campaignId}</span>.
+            It may have been archived, or the link is wrong.
+          </>
+        }
+        primaryAction={{ label: "Back to Campaigns", href: "/campaigns" }}
+      />
     );
   }
 
@@ -149,14 +168,27 @@ export function CampaignDetailView({ campaignId }: CampaignDetailViewProps) {
           ))}
         </div>
 
-        <div className="surface-stroke-sharp rounded-[var(--radius-sm)] bg-card p-6">
-          {activeTab === "details" && analytics ? (
-            <CampaignDetailsTab campaign={campaign} analytics={analytics} />
-          ) : null}
-          {activeTab === "changelog" ? (
-            <CampaignChangelogTab entries={changelog} />
-          ) : null}
-        </div>
+        {screenState === "error" ? (
+          <StateNotice
+            tone="error"
+            title={
+              activeTab === "details"
+                ? "Campaign details didn't load"
+                : "Change log didn't load"
+            }
+            description="We couldn't get this campaign's latest numbers and history. Check your connection and try again."
+            action={tryAgainAction(retry)}
+          />
+        ) : (
+          <div className="surface-stroke-sharp rounded-[var(--radius-sm)] bg-card p-6">
+            {activeTab === "details" && analytics ? (
+              <CampaignDetailsTab campaign={campaign} analytics={analytics} />
+            ) : null}
+            {activeTab === "changelog" ? (
+              <CampaignChangelogTab entries={changelog} />
+            ) : null}
+          </div>
+        )}
       </div>
     </div>
   );

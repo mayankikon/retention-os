@@ -15,9 +15,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { TitleBar } from "@/components/layout/TitleBar";
+import { PageErrorState, PageState } from "@/components/states/PageState";
+import { DetailPageSkeleton } from "@/components/states/Skeletons";
 import { TemplateStatusBadge } from "@/components/templates/TemplateStatusBadge";
-import { useCurrentUser } from "@/contexts/session-context";
-import { useTemplate } from "@/hooks/use-templates";
+import { useCurrentUser, usePermission } from "@/contexts/session-context";
+import { useScreenState } from "@/contexts/screen-state-context";
+import { useTemplatesState } from "@/hooks/use-templates";
 import { formatTimestamp } from "@/lib/dates";
 import { deleteTemplate, setTemplateStatus } from "@/lib/template-store";
 import {
@@ -33,22 +36,37 @@ interface TemplateDetailViewProps {
 export function TemplateDetailView({ templateId }: TemplateDetailViewProps) {
   const router = useRouter();
   const user = useCurrentUser();
-  const template = useTemplate(templateId);
+  const { templates, isLoaded } = useTemplatesState();
+  const template = templates.find((item) => item.id === templateId) ?? null;
+  const { screenState, retry } = useScreenState();
+  // SM2-190: Account Managers can read a template but not change it.
+  const canManage = usePermission("template:manage");
   const usage = getCampaignsUsingTemplate(templateId);
   const usageCount = getTemplateUsageCount(templateId);
   const canDelete = canHardDeleteTemplate(templateId);
 
+  if (screenState === "loading" || !isLoaded) {
+    return <DetailPageSkeleton actions={3} stats={0} label="Loading template" />;
+  }
+
+  if (screenState === "error" || screenState === "pageError") {
+    return (
+      <PageErrorState
+        title="This template couldn't open"
+        onRetry={retry}
+        back={{ label: "Back to Templates", href: "/templates" }}
+      />
+    );
+  }
+
   if (!template) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Template not found</h1>
-        <Link
-          href="/templates"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Back to Templates
-        </Link>
-      </div>
+      <PageState
+        kind="notFound"
+        title="Template not found"
+        description="This template may have been deleted, or the link is wrong."
+        primaryAction={{ label: "Back to Templates", href: "/templates" }}
+      />
     );
   }
 
@@ -102,45 +120,47 @@ export function TemplateDetailView({ templateId }: TemplateDetailViewProps) {
           </>
         }
         right={
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/templates/${template.id}/edit`}
-              className={`${buttonVariants({ variant: "outline" })} inline-flex items-center gap-2`}
-            >
-              <Pencil className="h-4 w-4" aria-hidden />
-              Edit
-            </Link>
-            {template.status !== "published" ? (
-              <Button type="button" onClick={handlePublish}>
-                Publish
+          canManage ? (
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/templates/${template.id}/edit`}
+                className={`${buttonVariants({ variant: "outline" })} inline-flex items-center gap-2`}
+              >
+                <Pencil className="h-4 w-4" aria-hidden />
+                Edit
+              </Link>
+              {template.status !== "published" ? (
+                <Button type="button" onClick={handlePublish}>
+                  Publish
+                </Button>
+              ) : null}
+              {template.status === "archived" ? (
+                <Button type="button" variant="outline" onClick={handleRestore}>
+                  <RotateCcw className="h-4 w-4" aria-hidden />
+                  Restore to draft
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" onClick={handleArchive}>
+                  <Archive className="h-4 w-4" aria-hidden />
+                  Archive
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!canDelete}
+                onClick={handleDelete}
+                title={
+                  canDelete
+                    ? "Permanently delete"
+                    : "Cannot delete while campaigns use this template — archive instead"
+                }
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+                Delete
               </Button>
-            ) : null}
-            {template.status === "archived" ? (
-              <Button type="button" variant="outline" onClick={handleRestore}>
-                <RotateCcw className="h-4 w-4" aria-hidden />
-                Restore to draft
-              </Button>
-            ) : (
-              <Button type="button" variant="outline" onClick={handleArchive}>
-                <Archive className="h-4 w-4" aria-hidden />
-                Archive
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canDelete}
-              onClick={handleDelete}
-              title={
-                canDelete
-                  ? "Permanently delete"
-                  : "Cannot delete while campaigns use this template — archive instead"
-              }
-            >
-              <Trash2 className="h-4 w-4" aria-hidden />
-              Delete
-            </Button>
-          </div>
+            </div>
+          ) : undefined
         }
       />
 

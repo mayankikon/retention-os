@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { CampaignDetailHeader } from "@/components/campaigns/detail/CampaignDetailHeader";
+import { SessionProvider } from "@/contexts/session-context";
+import { writeStoredRole } from "@/lib/permissions";
 import { createDefaultSetupDraft } from "@/data/campaign-setup.defaults";
 import type { Campaign } from "@/types/campaign";
 
@@ -106,6 +108,24 @@ describe("CampaignDetailHeader", () => {
     expect(
       screen.queryByRole("button", { name: "Resume" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("hides every action from an Account Manager (SM2-190)", () => {
+    writeStoredRole("account_manager");
+    try {
+      render(
+        <SessionProvider>
+          <CampaignDetailHeader campaign={buildCampaign("active")} />
+        </SessionProvider>,
+      );
+      expect(screen.getByRole("heading", { name: "Test Campaign" })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Edit copy" })).not.toBeInTheDocument();
+      for (const name of ["Pause", "Archive", "Send test"]) {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      }
+    } finally {
+      writeStoredRole("marketing");
+    }
   });
 
   it("shows Resume and Archive for a paused campaign", () => {

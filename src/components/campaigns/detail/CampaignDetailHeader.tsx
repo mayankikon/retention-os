@@ -13,6 +13,7 @@ import { CampaignStatusBadge } from "@/components/campaigns/CampaignStatusBadge"
 import { SendTestMessageDialog } from "@/components/campaigns/detail/SendTestMessageDialog";
 import { AppToast } from "@/components/layout/AppToast";
 import { TitleBar } from "@/components/layout/TitleBar";
+import { usePermission } from "@/contexts/session-context";
 import {
   setCampaignFlashMessage,
   updateCampaignStatus,
@@ -37,14 +38,21 @@ const ARCHIVEABLE_STATUSES: ReadonlySet<CampaignStatus> = new Set([
 
 export function CampaignDetailHeader({ campaign }: CampaignDetailHeaderProps) {
   const router = useRouter();
-  const canPause = campaign.status === "active";
-  const canResume = campaign.status === "paused";
-  const canArchive = ARCHIVEABLE_STATUSES.has(campaign.status);
-  const canEditLiveCopy =
-    campaign.status === "active" || campaign.status === "paused";
+  // SM2-190: Account Managers see the campaign but none of its actions.
+  const mayChangeStatus = usePermission("campaign:change-status");
+  const mayArchive = usePermission("campaign:archive");
+  const mayEditLiveCopy = usePermission("campaign:edit-live-copy");
+  const maySendTest = usePermission("campaign:send-test");
+  const mayEditDraft = usePermission("campaign:edit-draft");
+  const isLive = campaign.status === "active" || campaign.status === "paused";
+  const canPause = mayChangeStatus && campaign.status === "active";
+  const canResume = mayChangeStatus && campaign.status === "paused";
+  const canArchive = mayArchive && ARCHIVEABLE_STATUSES.has(campaign.status);
+  const canEditLiveCopy = mayEditLiveCopy && isLive;
   // Same statuses as Edit copy: a paused campaign can still be checked before Resume.
-  const canSendTest = canEditLiveCopy;
+  const canSendTest = maySendTest && isLive;
   const isDraft = campaign.status === "draft";
+  const canEditDraft = mayEditDraft && isDraft;
   const [isTestDialogOpen, setIsTestDialogOpen] = useState(false);
   const [testSentTo, setTestSentTo] = useState<string | null>(null);
   const dismissTestToast = useCallback(() => setTestSentTo(null), []);
@@ -84,7 +92,7 @@ export function CampaignDetailHeader({ campaign }: CampaignDetailHeaderProps) {
         titleTrailing={<CampaignStatusBadge status={campaign.status} />}
         right={
           <div className="flex flex-wrap items-center gap-2">
-            {isDraft && !isCompleteDraft ? (
+            {canEditDraft && !isCompleteDraft ? (
               <Link
                 href={editHref}
                 className={cn(buttonVariants({ size: "header" }))}
@@ -92,7 +100,7 @@ export function CampaignDetailHeader({ campaign }: CampaignDetailHeaderProps) {
                 Continue setup
               </Link>
             ) : null}
-            {isDraft && isCompleteDraft ? (
+            {canEditDraft && isCompleteDraft ? (
               <>
                 <Link
                   href={editHref}
