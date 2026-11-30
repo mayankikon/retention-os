@@ -5,6 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { TitleBar } from "@/components/layout/TitleBar";
 import { ReportDateRangeFilter } from "@/components/reports/ReportDateRangeFilter";
+import { PageErrorState } from "@/components/states/PageState";
+import { useScreenState } from "@/contexts/screen-state-context";
 import { REPORTING_ROOFTOPS } from "@/data/reporting.mock";
 import {
   DEFAULT_REPORT_DATE_PRESET,
@@ -36,6 +38,18 @@ export function ReportShell({ children }: ReportShellProps) {
     searchParams.get("dealership") ?? "",
   );
   const activityTitle = dealership?.rooftop ?? "Activity";
+  const { screenState, retry } = useScreenState();
+
+  if (screenState === "pageError") {
+    return (
+      <PageErrorState
+        onRetry={retry}
+        back={
+          isActivity ? { label: "Back to Reports", href: "/reports" } : undefined
+        }
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

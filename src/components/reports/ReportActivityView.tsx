@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { MousePointerClick } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryStates } from "nuqs";
 import {
@@ -14,6 +15,12 @@ import {
   TableSlotCell,
 } from "@ikontechnologies-arlington/nxtg-design-shiftpackage/primitives";
 import { DesignSystemTableShellNoTabs } from "@ikontechnologies-arlington/nxtg-design-shiftpackage";
+import { ReportBodySkeleton } from "@/components/states/Skeletons";
+import {
+  StateNotice,
+  tryAgainAction,
+} from "@/components/states/StateNotice";
+import { useScreenState } from "@/contexts/screen-state-context";
 import {
   ReportingEmptyState,
   ReportingExportButton,
@@ -63,6 +70,7 @@ const ACTIVITY_HEADERS = [
 
 export function ReportActivityView() {
   const router = useRouter();
+  const { screenState, retry } = useScreenState();
   const [filters, setFilters] = useQueryStates({
     dealership: parseAsString.withDefault(""),
     campaign: parseAsString.withDefault(FILTER_ALL),
@@ -132,6 +140,28 @@ export function ReportActivityView() {
   const headerCellStyle = getDataTableHeaderCellStyle();
   const innerStyle = getDataTableInnerCellStyle();
 
+  if (screenState === "loading") {
+    return <ReportBodySkeleton view="activity" />;
+  }
+
+  const stateNotice =
+    screenState === "error" ? (
+      <StateNotice
+        tone="error"
+        title="Activity didn't load"
+        description="We couldn't get customer activity for this dealership. Check your connection and try again."
+        action={tryAgainAction(retry)}
+      />
+    ) : screenState === "empty" ? (
+      <StateNotice
+        tone="empty"
+        icon={MousePointerClick}
+        title="No Customer Activity Yet"
+        description="Customers show up here once they click a message from this dealership."
+        action={{ label: "Back to Reports", href: "/reports" }}
+      />
+    ) : null;
+
   return (
     <div className="flex flex-col gap-6 pb-2">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -147,10 +177,13 @@ export function ReportActivityView() {
             className="w-full"
           />
         </div>
-        <ReportingExportButton onExport={handleExport} disabled={rows.length === 0} />
+        <ReportingExportButton
+          onExport={handleExport}
+          disabled={stateNotice != null || rows.length === 0}
+        />
       </div>
 
-      {rows.length === 0 ? (
+      {stateNotice ?? (rows.length === 0 ? (
         <ReportingEmptyState
           title="No customers for this campaign"
           description="There is no click activity for this campaign in the current mock set."
@@ -258,7 +291,7 @@ export function ReportActivityView() {
             </TableBody>
           </Table>
         </DesignSystemTableShellNoTabs>
-      )}
+      ))}
     </div>
   );
 }

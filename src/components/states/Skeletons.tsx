@@ -346,3 +346,81 @@ export function BuilderPageSkeleton({
     </div>
   );
 }
+
+/**
+ * Reports body below the title bar (the title bar and date range stay live).
+ * Monthly: filters, four KPI cards, ranking table. Weekly: filters and
+ * stacked week cards. Activity: campaign picker, export, customer table.
+ */
+export function ReportBodySkeleton({
+  view = "monthly",
+}: {
+  view?: "monthly" | "weekly" | "activity";
+}) {
+  return (
+    <div
+      className="flex flex-col gap-6 pb-2"
+      aria-busy="true"
+      aria-live="polite"
+      aria-label={view === "activity" ? "Loading activity" : "Loading reports"}
+    >
+      {view === "activity" ? (
+        <div className="flex items-end justify-between gap-3">
+          <div className="space-y-2">
+            <LoadingSkeleton className="h-3 w-20" />
+            <LoadingSkeleton className="h-10 w-[18rem]" />
+          </div>
+          <LoadingSkeleton className="h-10 w-28" />
+        </div>
+      ) : (
+        <div className="flex items-center gap-2.5">
+          <LoadingSkeleton className="h-10 w-[13rem]" />
+          <LoadingSkeleton className="h-10 w-[13rem]" />
+          <div className="ml-auto flex items-center gap-2.5">
+            {view === "monthly" ? (
+              <LoadingSkeleton className="h-10 w-[15rem]" />
+            ) : null}
+            <LoadingSkeleton className="h-10 w-44" />
+            <LoadingSkeleton className="h-10 w-28" />
+          </div>
+        </div>
+      )}
+      {view === "monthly" ? (
+        <div className="grid grid-cols-4 gap-3">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="surface-stroke-sharp space-y-3 rounded-[var(--radius-sm)] bg-card px-4 py-4"
+            >
+              <LoadingSkeleton className="h-3 w-24" />
+              <LoadingSkeleton className="h-7 w-20" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {view === "weekly" ? (
+        Array.from({ length: 2 }, (_, index) => (
+          <div
+            key={index}
+            className="surface-stroke-sharp overflow-hidden rounded-[var(--radius-sm)] bg-card"
+          >
+            <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+              <LoadingSkeleton className="h-3 w-32" />
+              <LoadingSkeleton className="h-3 w-20" />
+            </div>
+            <TableSkeleton
+              columns={6}
+              rows={3}
+              className="rounded-none border-0"
+            />
+          </div>
+        ))
+      ) : (
+        <TableSkeleton
+          columns={view === "activity" ? 9 : 8}
+          rows={view === "activity" ? 9 : 7}
+        />
+      )}
+    </div>
+  );
+}

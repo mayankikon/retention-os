@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import {
   Badge,
@@ -17,6 +18,12 @@ import { DesignSystemTableShellNoTabs } from "@ikontechnologies-arlington/nxtg-d
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { PaginationBar } from "@/components/campaigns/PaginationBar";
 import { ScopeSelect } from "@/components/campaigns/DealershipScopeBar";
+import { ReportBodySkeleton } from "@/components/states/Skeletons";
+import {
+  StateNotice,
+  tryAgainAction,
+} from "@/components/states/StateNotice";
+import { useScreenState } from "@/contexts/screen-state-context";
 import {
   ReportingEmptyState,
   ReportingExportButton,
@@ -144,6 +151,7 @@ const reportParsers = {
 
 export function ReportView() {
   const [filters, setFilters] = useQueryStates(reportParsers);
+  const { screenState, retry } = useScreenState();
   const today = useMemo(() => toIsoDate(new Date()), []);
   const defaultDateRange = useMemo(
     () => resolveReportDatePreset(DEFAULT_REPORT_DATE_PRESET, today),
@@ -348,6 +356,30 @@ export function ReportView() {
   const headerCellStyle = getDataTableHeaderCellStyle();
   const innerStyle = getDataTableInnerCellStyle();
 
+  if (screenState === "loading") {
+    return <ReportBodySkeleton view={filters.mode} />;
+  }
+
+  // Forced states replace the KPIs and the ranking / weekly snapshot; the
+  // filter row stays so the page keeps its shape.
+  const stateNotice =
+    screenState === "error" ? (
+      <StateNotice
+        tone="error"
+        title="Reports didn't load"
+        description="We couldn't get performance for this date range. Check your connection and try again."
+        action={tryAgainAction(retry)}
+      />
+    ) : screenState === "empty" ? (
+      <StateNotice
+        tone="empty"
+        icon={BarChart3}
+        title="No Report Data Yet"
+        description="Reports fill in once campaigns start sending. Numbers refresh daily."
+        action={{ label: "Go to Campaigns", href: "/campaigns" }}
+      />
+    ) : null;
+
   return (
     <div className="flex flex-col gap-6 pb-2">
       <section className="space-y-3" aria-label="Report filters">
@@ -411,16 +443,19 @@ export function ReportView() {
             <ReportingExportButton
               onExport={handleExport}
               disabled={
-                filters.mode === "weekly"
+                stateNotice != null ||
+                (filters.mode === "weekly"
                   ? currentWeeks.length === 0
-                  : rows.length === 0
+                  : rows.length === 0)
               }
             />
           </div>
         </div>
       </section>
 
-      {filters.mode === "monthly" ? (
+      {stateNotice}
+
+      {stateNotice == null && filters.mode === "monthly" ? (
         <section
           className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
           aria-label="Report KPIs"
@@ -444,7 +479,7 @@ export function ReportView() {
         </section>
       ) : null}
 
-      {filters.mode === "weekly" ? (
+      {stateNotice != null ? null : filters.mode === "weekly" ? (
         currentWeeks.length === 0 ? (
           <ReportingEmptyState
             title="No weekly snapshot matches these filters"
